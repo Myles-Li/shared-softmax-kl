@@ -1,0 +1,17 @@
+model,objective,method,epoch,seed,dev,params
+smol-large,label,base,0,37,1.5683273077011108,0
+smol-large,label,temp,16,37,1.5680770874023438,1
+smol-large,label,adaptive,40,37,1.5680357217788696,4
+smol-large,label,history,40,37,1.5670862197875977,8
+smol-large,label,temp2,28,71,1.567979097366333,9
+smol-large,label,history2,40,37,1.5671498775482178,14
+smol-large,label,negative,40,37,1.5663503408432007,14
+smol-large,label,cache,40,37,1.5674976110458374,12
+smol-large,label,cache2,40,37,1.5679340362548828,19
+smol-large,label,flex,40,37,1.5672920942306519,19
+smol-large,label,bias,12,37,1.5655726194381714,49164
+smol-large,label,rank4,0,37,1.5683273077011108,253964
+smol-large,label,compact,40,37,1.567448377609253,5
+smol-large,label,linear,40,37,1.567430853843689,2
+smol-large,label,bias2,8,37,1.5658650398254395,49171
+smol-large,label,temp_mem,40,37,1.56752610206604,10

@@ -1,0 +1,77 @@
+smol in kd base temp adaptive history split bias rank4 0.6504340 0.6505224 0.6501677 0.6500454 0.6499144 0.6470763 0.6484654
+smol in kd diag affine14 hidden_temp hidden_affine hidden_split hidden_tanh 0.6463252 0.6502491 0.6504496 0.6505277 0.6502855 0.6511127
+smol in tv base temp adaptive history split bias rank4 0.3143893 0.3019391 0.3013459 0.3014990 0.3014225 0.3008715 0.3078283
+smol in tv diag affine14 hidden_temp hidden_affine hidden_split hidden_tanh 0.3056019 0.3014431 0.3004352 0.3006727 0.3002464 0.3001777
+smol in oracle kl gap eig_pos gain count mean_positive naked limited 0.4726775 0.0000000 0.8016667 0.0071836 439 0.0071836 0.0000010 -0.0013048
+smol in pooled whitened curvature oracle_pos error 0.1053165 0.5677966 0.0000083
+smol books kd base temp adaptive history split bias rank4 1.0363579 1.0364091 1.0373767 1.0375342 1.0365619 1.0398836 1.0364474
+smol books kd diag affine14 hidden_temp hidden_affine hidden_split hidden_tanh 1.0447325 1.0370657 1.0363748 1.0364133 1.0363391 1.0400272
+smol books tv base temp adaptive history split bias rank4 0.4168360 0.4060040 0.4051036 0.4052031 0.4049374 0.4054583 0.4103157
+smol books tv diag affine14 hidden_temp hidden_affine hidden_split hidden_tanh 0.4130316 0.4050155 0.4058825 0.4061244 0.4063420 0.4054890
+smol books oracle kl gap eig_pos gain count mean_positive naked limited 0.8809453 0.0000000 0.7111111 0.0077809 181 0.0077809 0.0000004 -0.0004377
+smol books pooled whitened curvature oracle_pos error 0.1579105 0.6647834 0.0000048
+smol generated base 0.6507270 2.5871288 2.8378892
+smol generated temp 0.6567017 2.6054027 2.9090318
+smol generated adaptive 0.6568316 2.6040702 2.9127235
+smol generated history 0.6562481 2.5976854 2.9203827
+smol generated history2 0.6569550 2.6044280 2.9041286
+smol generated bias 0.6559948 2.5979182 2.9175248
+smol draft base 0.4498637 1056.6834999 269.7187500
+smol draft temp 0.4469437 1055.1672000 269.9062500
+smol draft history2 1.1546637 1099.1934000 286.5004883
+smol large base 0.8311175 755.0627000 3292.2221680
+smol large temp 0.8363650 786.6462000 3292.4096680
+smol large history2 1.1946137 789.1992000 3305.5903320
+mid in kd base temp adaptive history split bias rank4 0.3531053 0.3526858 0.3524023 0.3525282 0.3521463 0.3522140 0.3524520
+mid in kd diag affine14 hidden_temp hidden_affine hidden_split hidden_tanh 0.3524753 0.3526744 0.3526015 0.3529987 0.3527655 0.3529476
+mid in tv base temp adaptive history split bias rank4 0.2268493 0.2225877 0.2224292 0.2223339 0.2224254 0.2225517 0.2249236
+mid in tv diag affine14 hidden_temp hidden_affine hidden_split hidden_tanh 0.2244387 0.2224013 0.2216103 0.2219678 0.2220392 0.2218150
+mid in oracle kl gap eig_pos gain count mean_positive naked limited 0.2584978 0.0000000 0.8233333 0.0054675 463 0.0054675 0.0000007 -0.0003828
+mid in pooled whitened curvature oracle_pos error 0.3397041 0.5843220 0.0000632
+mid books kd base temp adaptive history split bias rank4 0.7542412 0.7540721 0.7538421 0.7535797 0.7534174 0.7565554 0.7550852
+mid books kd diag affine14 hidden_temp hidden_affine hidden_split hidden_tanh 0.7570111 0.7534265 0.7541465 0.7540204 0.7538503 0.7556207
+mid books tv base temp adaptive history split bias rank4 0.3465250 0.3395167 0.3391368 0.3389720 0.3388950 0.3392651 0.3440065
+mid books tv diag affine14 hidden_temp hidden_affine hidden_split hidden_tanh 0.3451710 0.3388648 0.3419154 0.3416012 0.3417121 0.3409892
+mid books oracle kl gap eig_pos gain count mean_positive naked limited 0.6671429 0.0000000 0.7407407 0.0067387 181 0.0067387 0.0000027 0.0028262
+mid books pooled whitened curvature oracle_pos error 0.2397948 0.6057753 0.0000188
+mid generated base 0.7228502 2.9777247 2.5953018
+mid generated temp 0.7246439 2.9917668 2.6213146
+mid generated adaptive 0.7247372 2.9920118 2.6230058
+mid generated history 0.7249511 2.9927476 2.6229155
+mid generated history2 0.7246979 2.9901151 2.6212337
+mid generated bias 0.7241663 2.9914765 2.6251318
+mid draft base 1.6095837 4090.3285000 719.4692383
+mid draft temp 2.3299175 4595.9418000 719.6567383
+mid draft history2 4.4152200 4415.0065000 735.9189453
+qwen in kd base temp adaptive history split bias rank4 0.3515990 0.3515180 0.3513789 0.3514371 0.3514896 0.3513692 0.3515990
+qwen in kd diag affine14 hidden_temp hidden_affine hidden_split hidden_tanh 0.3513712 0.3515123 0.3515512 0.3514137 0.3513520 0.3516791
+qwen in tv base temp adaptive history split bias rank4 0.2249465 0.2193819 0.2192590 0.2193724 0.2193278 0.2194289 0.2250473
+qwen in tv diag affine14 hidden_temp hidden_affine hidden_split hidden_tanh 0.2221950 0.2193473 0.2190335 0.2190357 0.2190521 0.2191082
+qwen in oracle kl gap eig_pos gain count mean_positive naked limited 0.2972027 0.0000000 0.8116667 0.0050380 460 0.0050379 -0.0000000 -0.0000354
+qwen in pooled whitened curvature oracle_pos error 0.0837211 0.5919492 0.0000117
+qwen books kd base temp adaptive history split bias rank4 0.6047662 0.6042942 0.6043786 0.6042650 0.6043151 0.6067928 0.6047662
+qwen books kd diag affine14 hidden_temp hidden_affine hidden_split hidden_tanh 0.6060681 0.6045127 0.6047962 0.6046556 0.6045178 0.6068253
+qwen books tv base temp adaptive history split bias rank4 0.3395664 0.3349209 0.3343512 0.3341578 0.3342070 0.3345353 0.3403897
+qwen books tv diag affine14 hidden_temp hidden_affine hidden_split hidden_tanh 0.3406857 0.3343389 0.3349135 0.3347145 0.3346011 0.3350037
+qwen books oracle kl gap eig_pos gain count mean_positive naked limited 0.4793221 0.0000000 0.7925926 0.0068111 209 0.0068111 0.0000017 0.0000218
+qwen books pooled whitened curvature oracle_pos error 0.1065028 0.6924043 0.0000039
+qwen generated base 0.7351729 3.0285827 2.7578187
+qwen generated temp 0.7376071 3.0465058 2.7824714
+qwen generated adaptive 0.7380536 3.0527407 2.7754675
+qwen generated history 0.7379625 3.0515010 2.7757974
+qwen generated history2 0.7378672 3.0513904 2.7778726
+qwen generated bias 0.7370459 3.0490311 2.7831512
+qwen draft base 1.1353700 998.8135999 967.5341797
+qwen draft temp 1.2593487 1144.0103999 968.1137695
+qwen draft history2 5.0637338 3733.0990001 1020.6733398
+qwen large base 1.8906200 1001.6866000 2966.4965820
+qwen large temp 1.8965900 998.1447000 2966.4965820
+qwen large history2 2.4318162 1032.5587001 3017.4497070
+smol-large in label base temp adaptive history split bias rank4 1.5455983 1.5454735 1.5454036 1.5453458 1.5451917 1.5466815 1.5455983
+smol-large in label diag affine14 hidden_temp hidden_affine hidden_split hidden_tanh 1.5451248 1.5460779 1.5466923 1.5459779 1.5470719 1.5463851
+smol-large books label base temp adaptive history split bias rank4 2.1614101 2.1610882 2.1610597 2.1609041 2.1611136 2.1628589 2.1614101
+smol-large books label diag affine14 hidden_temp hidden_affine hidden_split hidden_tanh 2.1613307 2.1613979 2.1626399 2.1613963 2.1630406 2.1622762
+qwen-large in label base temp adaptive history split bias rank4 1.5028516 1.5028538 1.5025656 1.5028516 1.5030187 1.5028516 1.5028516
+qwen-large in label diag affine14 hidden_temp hidden_affine hidden_split hidden_tanh 1.5028516 1.5028516 1.5029520 1.5030467 1.5031168 1.5039934
+qwen-large books label base temp adaptive history split bias rank4 2.9025786 2.9025768 2.9037602 2.9025786 2.9027104 2.9025786 2.9025786
+qwen-large books label diag affine14 hidden_temp hidden_affine hidden_split hidden_tanh 2.9025786 2.9025786 2.9026366 2.9026890 2.9024322 2.9061976

@@ -2,6 +2,16 @@
 
 A language model has to spread probability over many possible next words. Should it store a wider table of word vectors, or use the same table twice and mix the two predictions?
 
+**New in v1.2 · [When does splitting a softmax help?](companion/paper.pdf)**
+
+At a fixed midpoint, a proposed split can improve forward KL exactly when its squared scores average higher under the target than under the current model. We prove the criterion for arbitrary finite tables and a normalized version for multiple contexts. We also refine the random-table transition, including separate rounding scales for per-branch and shared budgets. The fine normal law uses the quantitative spin-glass input stated in Section 14 of the companion.
+
+Can a model predict the useful split on its own? Across five SmolLM2 and Qwen2.5 checkpoints, including 1.5B and 1.7B models, a split that can see the teacher often helps inside a two-coordinate comparison. Once trained and evaluated without that information, the split failed to beat strong single-head controls consistently. Simple temperature calibration captured most of the observed acceptance improvement.
+
+[Companion and results](companion/README.md) · [39 Lean declarations](companion/FORMAL.md) · [Streaming PyTorch adapter](companion/stream.py) · [Replication](companion/REPRODUCE.md) · [Rights and attribution](companion/RIGHTS.md)
+
+## Original paper and experiments
+
 Even in a simple random model, changing **only how the probability is divided among the same words** can change the answer. Near a critical width, choosing the groups after seeing the word vectors can even make the shared head's prediction error vanish while the wide head's error grows.
 
 [Paper, 22 pages](paper.pdf) · [Typst source](paper.typ) · [Lean proof scope](FORMAL.md) · [Replication](REPRODUCE.md) · [Experimental results](results/summary.txt)
@@ -27,6 +37,10 @@ When the student must produce its own queries, the [short adaptation trials](tra
 
 ## Quick checks
 
+For the new companion run `python -B companion/verify.py` with NumPy. The streaming adapter test `python -B companion/stream.py` requires PyTorch. The companion has its own manifest and pinned [Lean entry point](companion/Fork.lean).
+
+### Original study
+
 Run from the repository root with Python 3.12 or 3.13. The first two commands use the standard library. The other two require NumPy.
 
 ```sh
@@ -42,7 +56,7 @@ The paper contains the probabilistic proofs. [Lean](Shared.lean) checks 36 finit
 
 ## Reuse and attribution
 
-Version 1.1. Suggested credit is *Sharing or widening a softmax? Forward KL under Gaussian output budgets*, Shared Softmax contributors, version 1.1, [original repository](https://github.com/Myles-Li/shared-softmax-kl). Identify modifications and preserve existing notices.
+The repository is at v1.2. The original paper and results at the root remain at v1.1. See the [companion terms](companion/RIGHTS.md) for the new material. Suggested credit for the original paper is *Sharing or widening a softmax? Forward KL under Gaussian output budgets*, Shared Softmax contributors, version 1.1, [original repository](https://github.com/Myles-Li/shared-softmax-kl). Identify modifications and preserve existing notices.
 
 * Original Python and Lean sources, configuration and command examples are under the [MIT license](LICENSE). Preserve the notice and permission text.
 * The original article and figures, Typst manuscript, SVG graphic, Markdown prose and original presentation of results are under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).
