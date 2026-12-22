@@ -1,0 +1,49 @@
+# Sharing or widening a softmax?
+
+A language model has to spread probability over many possible next words. Should it store a wider table of word vectors, or use the same table twice and mix the two predictions?
+
+Even in a simple random model, changing **only how the probability is divided among the same words** can change the answer. Near a critical width, choosing the groups after seeing the word vectors can even make the shared head's prediction error vanish while the wide head's error grows.
+
+[Paper, 22 pages](paper.pdf) · [Typst source](paper.typ) · [Lean proof scope](FORMAL.md) · [Replication](REPRODUCE.md) · [Experimental results](results/summary.txt)
+
+We study the smallest forward Kullback–Leibler divergence (KL) from the target distribution to a prediction. Smaller is better. [Yang et al.](https://arxiv.org/abs/1711.03953) introduced Mixture of Softmaxes. [Basri and Jacobs](https://proceedings.iclr.cc/paper_files/paper/2026/file/d9b42c5f263a3f7486e50b84d6bbc0d3-Paper-Conference.pdf) study relative probabilities and outside mass. Classical Gaussian geometry already explains much of the unbounded threshold. Our question is how small the loss can be under **finite query norms**, even with unrestricted adaptive choices of queries and mixture weights.
+
+## Results and assumptions
+
+The vocabulary table has independent standard Gaussian entries. The target uses a set of words chosen independently of that table. The set size and the vocabulary-to-set ratio both grow, with fixed branch count. Queries can be chosen separately for each target. No mask or free word-specific bias is supplied.
+
+* **Theorems 1–2.** A uniform target has a closed first-order loss curve. For arbitrary probabilities on the same support, one high-probability event reduces all optimal losses to a deterministic allocation problem. The construction corrects exceptional outside logits without changing any target logit.
+* **Theorem 5.** At the one-branch transition, the unscaled loss can approach ln 2 even when the normalized loss vanishes.
+* **Corollaries 6–7.** Under a common squared-norm budget either sharing or widening can win. With a separate radius per branch, sharing matches widening to first order for a uniform target. The [allocation solver](spectrum.py) enumerates splits within equal-weight levels with a real-arithmetic grid error bound.
+* **Sections 17–22.** A sharper approximation needs only the inner products among target rows. At the next scale the optimal shift is governed by a known balanced Potts spin glass constant. Theorem 10 connects that constant to optimized KL. Proposition 11 and Corollary 12 show how an odd word left over can change the answer. [Two-branch code](window.py) gives a polynomial-time sufficient construction, checks finite identities and retains unfavorable cases.
+
+The critical example on page 17 uses **separate** caps. The advantage is not asserted under the same total budget there. The integer and learning studies below use different, explicit comparisons.
+
+## Do the gains survive on a real model?
+
+[Integer checks](certify.py) establish strict separation from every unrestricted single query on eight specified synthetic supports of one fixed Pythia-14m table. [Teacher fits](oracle.py) test actual Pythia-70m distributions. Permuting words while keeping their probabilities can change the optimal-fit estimates sharply. The independent Gaussian assumptions do not describe a learned table.
+
+When the student must produce its own queries, the [short adaptation trials](train.py) give no reason to recommend replacing the output layer. In the extended trial the two-pass equal mixture averaged **4.2644** held-out nats per token, versus **4.2593** for a maximum-logit head matched in parameters and projection arithmetic, and **4.2261** for adapting the existing vocabulary table with more trainable coefficients. Timing varied substantially on replay.
+
+## Quick checks
+
+Run from the repository root with Python 3.12 or 3.13. The first two commands use the standard library. The other two require NumPy.
+
+```sh
+python -B verify.py
+python -B summary.py
+python -B spectrum.py
+python -B window.py
+```
+
+For example, `solve([4,28], [2,6/7], .1)` in [spectrum.py](spectrum.py) takes multiplicities and levels of k times the target probabilities. With the default total budget it returns about 0.85354 for sharing, 0.88571 for widening, a mesh allowance of 0.000934 for each and one best grid solution. These are leading-loss program values. Finite tables can differ.
+
+The paper contains the probabilistic proofs. [Lean](Shared.lean) checks 36 finite declarations under [explicit assumptions](FORMAL.md). The manifest check compares the saved receipt. To actually run Lean and reproduce the experiments, follow the [protocol](REPRODUCE.md). The research was AI-assisted and has not undergone external peer review.
+
+## Reuse and attribution
+
+Version 1.1. Suggested credit is *Sharing or widening a softmax? Forward KL under Gaussian output budgets*, Shared Softmax contributors, version 1.1, [original repository](https://github.com/Myles-Li/shared-softmax-kl). Identify modifications and preserve existing notices.
+
+* Original Python and Lean sources, configuration and command examples are under the [MIT license](LICENSE). Preserve the notice and permission text.
+* The original article and figures, Typst manuscript, SVG graphic, Markdown prose and original presentation of results are under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).
+* Raw numerical facts, hashes, diagnostics and external identifiers are records. No exclusive rights are asserted in them. External works and their metadata, model and tokenizer files, upstream code, data, dependencies and fonts retain their own terms. No third-party model, source document, training corpus or dependency is bundled. Font subsets embedded by Typst remain subject to their font licenses. See [input provenance](REPRODUCE.md#inputs-and-terms).
