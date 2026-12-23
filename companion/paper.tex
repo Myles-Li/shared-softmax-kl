@@ -1,0 +1,546 @@
+\documentclass[twoside,11pt]{article}
+\usepackage[preprint]{jmlr2e}
+\usepackage{amsmath}
+\usepackage{booktabs}
+\hypersetup{pdftitle={When does splitting a softmax help? Moment tests, language models and Gaussian critical windows},pdfauthor={}}
+\ShortHeadings{When does splitting a softmax help?}{}
+\firstpageno{1}
+
+\setlength{\emergencystretch}{2em}
+\clubpenalty=8000
+\widowpenalty=8000
+\displaywidowpenalty=8000
+\raggedbottom
+\begin{document}
+\title{When does splitting a softmax help?\\Moment tests, language models\\and Gaussian critical windows}
+\author{}
+\maketitle
+\thispagestyle{plain}
+
+\begin{abstract}
+A frozen language model already scores every token. Can a second prediction made with the same output table improve the first? We characterize all profitable symmetric splits about a fixed midpoint, including the effect of the gate. A second-moment test is necessary at every amplitude and sufficient at small amplitude. A pooled version works after normalizing each context. Both equivalences were checked in Lean. We implement a split using current and running mean logits. On three draft--teacher pairs with teachers of 1.5 or 1.7 billion parameters, a positive diagnostic often coexists with very small gains. Simple temperature changes explain most of the observed improvement in speculative acceptance. We find no reliable reason to pay for a second branch in these tests.
+
+A separate analysis of independent Gaussian tables resolves a finer two-branch window. Under stated quantitative spin-glass estimates the residual law on even supports below the vocabulary log scale is a positive part of a shifted normal. At intermediate odd sizes an imbalance penalty survives. Under a common budget a new rounding scale appears at the cube root of the log ratio. We also give a small-error reduction on the original loss scale below the softmax turnover. This theory assumes oracle access and has different hypotheses from the experiments.
+\end{abstract}
+\begin{keywords}
+mixture of softmaxes, moment inequalities, language models, speculative sampling, spin glasses
+\end{keywords}
+
+\section{One table, two predictions}\label{sec:1}
+
+Suppose a model puts too little probability on both ends of a list of candidate words. Raising one end by a linear change in scores may lower the other. Mixing two opposite changes can raise both. Whether this helps depends on which words the target actually favors. A test that works for the actual table is useful even if a Gaussian approximation to that table fails.
+
+\noindent\textbf{Three distinct questions.} Sections~\ref{sec:2}--\ref{sec:4} ask what a split can express with the center held fixed. Sections~\ref{sec:5}--\ref{sec:9} ask what a small learned correction achieves on unseen prefixes. The last part allows the entire predictor to adapt to random rows and asks what remains at a critical width. Each part specifies the information available to the predictor.
+
+\citet{yang} introduced Mixture of Softmaxes. \citet{basri} study the joint constraints of relative probabilities and outside mass. We study an exact test for changing a particular predictor and refine the finite-budget analysis of \href{https://github.com/Myles-Li/shared-softmax-kl/blob/v1.1/paper.pdf}{Sharing or widening a softmax? (v1.1)}. We use natural logarithms.
+
+\section{A moment comparison at a fixed midpoint}\label{sec:2}
+
+Let $P_{i}=\frac{\exp(z_{i})}{\sum_{l}\exp(z_{l})}$ on a finite vocabulary and let $T$ be any target probability vector. A token score $u_{i}$ can include an intercept. Define
+\[
+M(t)=\sum_{i}P_{i}\cosh(tu_{i}),\quad Q_{i}(t)=\frac{P_{i}\cosh(tu_{i})}{M(t)}.
+\]
+This is exactly a mixture of the two softmaxes with logits $z\pm tu$. If $Z_{+}$ and $Z_{-}$ are their normalizers, the positive gate is $Z_{+}/(Z_{+}+Z_{-})$. Conversely with nonzero amplitude and a fixed score difference, changing a constant in $u$ realizes every interior gate. For gate $g$ and unshifted normalizers $A_{+},A_{-}$ add $\ln(\frac{gA_{-}}{(1-g)A_{+}})/(2t)$ to $u$. Thus the midpoint refers to logits before the two normalizations. No token bias is needed for a constant.
+
+\begin{theorem}[all amplitudes]\label{result:1}
+Write $E_{R}$ for averaging under $R$. The following three statements are equivalent.
+\begin{enumerate}
+\item Some real $t$ satisfies $D(T\parallel Q(t))<D(T\parallel P)$.
+\item $E_{T}u^{2}>E_{P}u^{2}$.
+\item Every sufficiently small positive $t$ gives a strict improvement.
+\end{enumerate}
+\end{theorem}
+
+\begin{proof}
+The improvement in forward Kullback--Leibler divergence is
+\[
+G(t)=E_{T}\ln\cosh(tu)-\ln E_{P}\cosh(tu).
+\]
+The function $s\mapsto\ln\cosh\sqrt{s}$ is increasing and concave for $s\ge0$. Its derivative at $s=x^{2}>0$ is $\tanh(x)/(2x)$, decreasing because $\sinh(x)\cosh(x)\ge x$. This is the quadratic bound underlying the variational logistic approximation of Jaakkola and Jordan, see \href{https://arxiv.org/pdf/1711.06999#page=3}{Durante and Rigon, equation (6)}. The function $s\mapsto\cosh\sqrt{s}$ is increasing and convex by its power series. Both extend continuously to zero. Hence
+\[
+G(t)\le\ln\cosh(\lvert t\rvert\sqrt{E_{T}u^{2}})-\ln\cosh(\lvert t\rvert\sqrt{E_{P}u^{2}}).
+\]
+Conversely $G(0)=G'(0)=0$ and $G''(0)=E_{T}u^{2}-E_{P}u^{2}$. This suffices on a finite vocabulary.
+\end{proof}
+
+\noindent\textbf{Table test.} Take $z=Wh$, $u=Wv+b\mathbf{1}$. The test is a largest-eigenvalue sign check on the difference of uncentered moment matrices for rows $(W_{i},1)$. At an unconstrained single-head KL optimum the teacher and model word-vector means coincide by differentiation. The intercept then cancels and one may compare covariances. With a norm constraint one must check that the proposed pair is feasible. At a boundary, the tangent alone can be misleading. A positive eigenvalue asserts no minimum size of the gain.
+
+\section{When training must reuse the split}\label{sec:3}
+
+For contexts $j$ with weights $w_{j}\ge0$ summing to one, let $P_{j},T_{j},u_{j}$ have the preceding meaning and write $G_{j}$ for their gains.
+
+\begin{theorem}[one common amplitude]\label{result:2}
+Assume $E_{P_{j}}u_{j}^{2}=1$ for every context. A common amplitude can give positive weighted gain exactly when
+\[
+\sum_{j}w_{j}E_{T_{j}}u_{j}^{2}>1.
+\]
+\end{theorem}
+\begin{proof}
+The denominator term in every context is at least $\ln\cosh t$. Apply the concave bound to the numerator terms under the joint law $w_{j}T_{ji}$. For the converse, sum the second derivatives at zero.
+\end{proof}
+
+For a vector of features $X$ center within each context under $P_{j}$. Factor its student covariance as $C_{j}C_{j}^{\top}$ with $C_{j}$ invertible. For $Y=C_{j}^{-1}(X-E_{P_{j}}X)$ any shared unit vector $v$ defines $u_{j}=v^{\top}Y$. Use the leading eigenvector of
+\[
+\sum_{j}w_{j}E_{T_{j}}YY^{\top}-I.
+\]
+The coordinate convention matters. We use lower triangular Cholesky factors with positive diagonals and the same order of features. In a singular context one may restrict the feature space and recheck the hypothesis. A ridge does not automatically preserve the theorem. The calculation needs the teacher only for fitting and evaluation. Selecting a direction on one set of prefixes gives no certificate on another set.
+
+\noindent\textbf{Counterexample without normalization.} In each of two equally likely contexts take $P=(.99,.01)$ and $T=(0,1)$. Take the score pairs $(0,4)$ and $(100,99)$. The pooled energy difference is negative since $16<199$. At $t=\ln2$ the product of the two target likelihood ratios exceeds one. Indeed, for $C_{n}=(2^{n}+2^{-n})/2$, it is
+\[
+\frac{100C_{4}}{99+C_{4}}\cdot\frac{100C_{99}}{99C_{100}+C_{99}}>1.
+\]
+Large common offsets can dominate the pooled quadratic test and have a much smaller effect at a finite amplitude.
+
+\noindent\textbf{Finite steps.} For any specified score, $G(t)$ is an exact scalar check with two weighted reductions. A conservative lower bound is $E_{T}\ln\cosh(tu)-E_{P}(\cosh(tu)-1)$. Its curvature at zero is the same. In practice the largest absolute score can be enormous even when the student variance is one. The finite vocabulary justifies differentiating at zero for each instance. It gives no uniform Taylor remainder as the vocabulary or model varies.
+
+\section{What the test leaves open}\label{sec:4}
+
+\noindent\textbf{A moving midpoint.} Let a one-dimensional table have entries $-2,-1,0,1,2$. At the zero query $P$ is uniform. Take $T=(6,0,13,0,6)/25$. Both means vanish, so $P$ minimizes single-query KL by convexity. Its variance is $2$, while the target variance is $48/25$. No split at this midpoint can help, even with an arbitrary interior gate. Yet mixing $P$ with weight $.01$ on the query $\ln4$ improves KL. If $a_{i}=4^{W_{i}}$ the product
+\[
+\prod_i\biggl(.99+.01\cdot\frac{5a_i}{\sum_l a_l}\biggr)^{25T_i}
+\]
+is greater than one in rational arithmetic. The midpoint moved to $(\ln4)/2$. The script \texttt{window.py} checks both counterexamples exactly.
+
+\noindent\textbf{The global test is classical.} Given an admissible component family containing $P$, no probability mixture of its members can improve on $P$ if and only if
+\[
+E_{T}(R_{i}/P_{i})\le1\quad\text{for every component }R.
+\]
+For sufficiency use $\ln x\le x-1$ and linearity. Necessity follows by taking the one-sided derivative toward $R$. This is the supporting-plane condition of \href{https://doi.org/10.1214/aos/1176346059}{Lindsay, The geometry of mixture likelihoods}. For an unconstrained exponential family it compares entire moment generating functions. \href{https://papers.neurips.cc/paper_files/paper/2002/file/2d3acd3e240c61820625fff66a19938f-Paper.pdf}{Fukumizu, Akaho and Amari} studied local splitting via critical lines in mixture likelihoods. Theorem~\ref{result:1} replaces the global search with a moment test only for the specified geometry. In particular, it can reject a stationary split even when a remote mixture improves the model.
+
+\noindent\textbf{A predictor with one table multiplication.} Write $z_{s}=Wh_{s}$ and $m_{s}=(\sum_{l\le s}z_{l})/s$ for the running mean through the current input. Both belong to the same column space. Center both under the original model and call the resulting two coordinates $X_{i}$. For prefix features $f$ and learned coefficients, we use
+\[
+z_{i}+X_{i}^{\top}Af+\ln\cosh(v^{\top}X_{i}+b^{\top}f).
+\]
+This exactly encodes a learned midpoint and a split. All normalizing gates are implicit. The mean can be maintained with a vocabulary-length accumulator, although prefill requires the earlier logits or a separate projection of the mean hidden vector. The test of Section~\ref{sec:2} applies conditional on a fixed $A$. The jointly trained correction moves $A$. We evaluate a second variant with a log count as an extra coordinate. That variant and learned vocabulary biases can leave the original column space.
+
+\section{Tests on two model families}\label{sec:5}
+
+We use five frozen base checkpoints, \href{https://huggingface.co/HuggingFaceTB/SmolLM2-1.7B}{SmolLM2} 135M, 360M and 1.7B and \href{https://huggingface.co/Qwen/Qwen2.5-1.5B}{Qwen2.5} 0.5B and 1.5B. We pair each smaller checkpoint with the largest of its own family and verify identical tokenizers and input IDs within each family. We also fit the large models directly to observed next tokens. There is no cross-family vocabulary mapping.
+
+\noindent\textbf{Data.} We use separate Python 3.11.9 documentation and source files for fitting (40), validation (12) and testing (40). For transfer we use 18 English works from the NLTK Gutenberg archive. Each file contributes three disjoint token windows from the first 32,000 bytes, 192 input tokens plus one label each. Score input offsets 17 through 191 in steps of three, giving 177 positions per file. This yields 7,080 training, 2,124 validation, 7,080 test and 3,186 transfer positions per tokenizer. The contexts are held out from the corrections. Pretraining overlap is possible. The same source file can tokenize differently in the two families.
+
+\noindent\textbf{Implementation.} The custom causal decoders use BF16 weights and full unmasked vocabularies of 49,152 and 151,936 rows. We compared nine 192-token prefixes per checkpoint against Transformers 4.53.3 using the same precision and attention backend. The final hidden tensors agreed entrywise. Cache and prefill kernels can have different roundoff. For the offline comparisons we freeze the same scores for all methods. Training uses a vocabulary quadrature rule, retaining the label and 127 other high-mass entries under the average student and teacher, then 256 stratified draws from the remainder with importance weights. In label training the proposal is the original model. Every test metric uses the full vocabulary. Float32 scoring and approximate fitting make small differences particularly fragile.
+
+\noindent\textbf{Methods.} Temperature rescales all logits. Adaptive temperature predicts the change in scale from four inputs, a constant, rescaled entropy, shifted maximum probability and centered expected log count. Counts include the current input. History applies the same features to both current and mean logits. Split adds six parameters to its eight as in Section~\ref{sec:4}. We compare to a 14-parameter affine correction using extra context features, a diagonal scaling of log probabilities, vocabulary biases, a rank-four update, a sign-reversed nonlinear correction and count-based variants. The wider search includes an unconstrained quadratic correction, which can inflate tiny probabilities. We retain its failures.
+
+\section{Learning from full teacher distributions}\label{sec:6}
+
+\noindent\textbf{Protocol.} We fit each objective separately, using Adam, 40 updates of 768 sampled prefixes and validation every four updates. The basic linear fits start at zero. Nonlinear fits and the low-rank adapter have three starts with checkpoint selection on validation. This gives some alternatives more search than the simplest linear baselines. A separate comparison uses the same 24-unit hidden network, initialization schedule and 80 updates for every method. It reads the normalized final hidden state plus the four context features, with distinct output constraints. We average its three validation-selected runs. All learned coefficients use only student data at prediction time.
+
+\noindent\textbf{Forward KL to the teacher.} Entries are nats per held-out position, lower is better. Columns are draft sizes. The last column uses Qwen. The others use SmolLM2.
+
+\begin{table}[!htb]
+\centering
+\small
+\setlength{\tabcolsep}{6pt}
+\begin{tabular}{@{}lrrr@{}}
+\toprule
+Correction & 135M & 360M & 0.5B \\ \midrule
+Original & 0.650434 & 0.353105 & 0.351599 \\
+Adaptive temperature & 0.650168 & 0.352402 & 0.351379 \\
+History & 0.650045 & 0.352528 & 0.351437 \\
+Split & 0.649914 & 0.352146 & 0.351490 \\
+Affine, 14 parameters & 0.650249 & 0.352674 & 0.351512 \\
+Diagonal & 0.646325 & 0.352475 & 0.351371 \\
+Rank four with bias and counts & 0.648465 & 0.352452 & 0.351599 \\
+Hidden network, affine & 0.650528 & 0.352999 & 0.351414 \\
+Hidden network, split & 0.650286 & 0.352766 & 0.351352 \\
+\bottomrule
+\end{tabular}
+\caption{Mean forward KL to the teacher on held-out positions, in nats.}\label{tab:1}
+\end{table}
+
+The 360M split beats history by 0.000382 nats on average, winning on 28 of 40 files. A paired file bootstrap gives a descriptive 95\% interval for the reduction of 0.000136 to 0.000632. At 135M the corresponding interval crosses zero. At 0.5B the estimated change reverses sign. The seeds, file pairs and corrections are related. These exploratory intervals are unadjusted for multiplicity and cannot establish a deployment gain.
+
+The teacher KL can also disagree with next-token likelihood. For the Qwen draft, fitting split to teacher KL changes held-out label loss from 1.822223 to 1.823099 nats. On books the teacher KL of the 135M split is 1.036562 against 1.036358 unmodified. The diagonal fit reaches 1.044733 on books despite its large in-domain reduction. The saved file-level records permit such comparisons.
+
+\section{How much room was there?}\label{sec:7}
+
+Fix a prefix and the two vectors of vocabulary scores $z,m$. Optimize the single prediction $\operatorname{softmax}(az+bm)$ over $0\le a\le2$, $-1\le b\le1$. If $g$ is the gradient of its forward KL at the candidate, convexity bounds the remaining optimization error by
+\[
+\Delta=g_{1}(a-1)+\lvert g_{1}\rvert+g_{2}b+\lvert g_{2}\rvert.
+\]
+Whiten the two coordinates at that candidate. Choose the direction of largest teacher second moment in those coordinates. Search eight amplitudes from 0.001 through 0.64 and zero, shrinking each so both branches stay in the box. If $G-\Delta>0$, this pair outperforms every single prediction in the box in exact arithmetic. This is a feasible pair against a convex lower bound. It gives no lower bound against arbitrary queries in the entire embedding space.
+
+We use every twelfth scored index within each held-out file, starting at zero, for 600 positions in the main test and 270 on books. The deterministic subsample has different loss levels from the full test. The optimizer uses double precision, with a single precision intermediate in the whitened direction search. Recomputing 36 margins by explicitly normalizing each branch in double precision gives maximum absolute discrepancy below $1.1\times10^{-9}$ nats. Table~\ref{tab:2} reports estimated margins above $10^{-7}$ nats. They are numerical witnesses without interval certification.
+
+\begin{table}[!htb]
+\centering
+\small
+\setlength{\tabcolsep}{6pt}
+\begin{tabular}{@{}lrrr@{}}
+\toprule
+Main test & 135M & 360M & 0.5B \\ \midrule
+Single candidate KL & 0.472678 & 0.258498 & 0.297203 \\
+Positive eigenvalue & 80.2\% & 82.3\% & 81.2\% \\
+Positive margin & 439 / 600 & 463 / 600 & 460 / 600 \\
+Mean positive part & 0.007184 & 0.005468 & 0.005038 \\
+On books, count & 181 / 270 & 181 / 270 & 209 / 270 \\
+\bottomrule
+\end{tabular}
+\caption{Per-prefix tests on 600 main and 270 book contexts per pair.}\label{tab:2}
+\end{table}
+
+The oracle inspects the target separately at every prefix. Its average advantage is much larger than the fitted corrections in Section~\ref{sec:6}, although these are different estimands on different samples.
+
+\noindent\textbf{One transferable direction.} At the learned history midpoint, use the training eigenvector in Section~\ref{sec:3}. On the full main test, the average directional energy differences are 0.105, 0.340 and 0.084. But a shared step chosen by training quadrature gives negligible improvements or losses. We also tried capping the absolute logit displacement at half of $1-\ln P_{i}$ for every token, using the minimum allowed step over tokens. Selecting a common step before capping on 600 training prefixes increased mean test KL by 0.001305, 0.000383 and 0.000035 on the oracle subsample. The worst main-test increase on the 135M draft was 0.0863 nats on a prefix from \texttt{http.client.py}. The cap changes the normalization. Theorem~\ref{result:2} gives no such guarantee for the capped rule.
+
+\section{Large models without teachers}\label{sec:8}
+
+Fit the corrections directly from the observed next words with the 1.7B and 1.5B checkpoints as predictors. Evaluation needs no teacher, target distribution or supplied group. Mean negative log likelihood (NLL) is in nats. Accuracy is the fraction of exact next-token top-one hits and calibration error is the absolute confidence--accuracy gap summed over ten equal-width bins with frequency weights.
+
+\begin{table}[!htb]
+\centering
+\small
+\setlength{\tabcolsep}{6pt}
+\begin{tabular}{@{}lrrrr@{}}
+\toprule
+Model and correction & Test NLL & Books NLL & Hits & Cal. error \\ \midrule
+1.7B original & 1.545598 & 2.161410 & 65.47\% & 0.00849 \\
+1.7B adaptive & 1.545404 & 2.161060 & 65.47\% & 0.00803 \\
+1.7B split & 1.545192 & 2.161114 & 65.58\% & 0.00729 \\
+1.5B original & 1.502852 & 2.902579 & 65.47\% & 0.01027 \\
+1.5B adaptive & 1.502566 & 2.903760 & 65.47\% & 0.01114 \\
+1.5B split & 1.503019 & 2.902710 & 65.58\% & 0.01078 \\
+\bottomrule
+\end{tabular}
+\caption{Label prediction with larger models. Losses are in nats.}\label{tab:3}
+\end{table}
+
+The paired bootstrap interval for the change in NLL with split versus original runs from $-0.001295$ to $0.000456$ on SmolLM2 and from $-0.000051$ to $0.000394$ on Qwen. The diagonal correction reached 1.545125 on the former. A split conditioned on hidden states reached 1.547072 and 1.503117 respectively. These experiments do not establish a general improvement in likelihood, accuracy or calibration. We did not measure reasoning quality or downstream task completion.
+
+\noindent\textbf{Actual costs.} The extra running float32 vector alone uses $4V$ bytes per stream. The tested implementation maintains counts too. Both add elementwise work and reductions. The five-run median wall time for a 64-token prefill and 24 full-distribution sampled tokens was 755 ms versus 789 ms for original and split on SmolLM2-1.7B and 1,002 ms versus 1,033 ms on Qwen2.5-1.5B. Corresponding peaks in allocated GPU memory were 3,292 versus 3,306 MiB and 2,966 versus 3,017 MiB. Isolated vocabulary projection through sampling took 0.83 versus 1.19 ms and 1.89 versus 2.43 ms. The extra reductions are visible. The two large models therefore delivered about 31.8 versus 30.4 and 24.0 versus 23.2 generated tokens per second including prefill. These are eager PyTorch timings on one RTX 4060 Laptop GPU, with warm-up and rotating order. Clock variation was severe in some draft runs. Neither timing precision nor a production speedup is claimed.
+
+\section{A different objective for speculative sampling}\label{sec:9}
+
+For a target $p$ and draft $q$, the acceptance probability in the original exact sampler is $\sum_{i}\min(p_{i},q_{i})=1-\mathrm{TV}(p,q)$, where TV denotes total variation. See \href{https://proceedings.mlr.press/v202/leviathan23a.html}{Leviathan et al.} for the sampler. \href{https://arxiv.org/abs/2611.33111}{Liu et al.} already study draft temperature, Dirichlet and adaptive calibration. See also \href{https://arxiv.org/abs/2409.19817}{Xie et al.} on adaptive temperature scaling. We test the incremental value of splitting under a matched prefix protocol. Our features and training schedules differ from those papers.
+
+\noindent\textbf{Fit directly to TV.} Mean one-step acceptance in percent on the 40 test files.
+
+\begin{table}[!htb]
+\centering
+\small
+\setlength{\tabcolsep}{6pt}
+\begin{tabular}{@{}lrrr@{}}
+\toprule
+Correction & 135M & 360M & 0.5B \\ \midrule
+Original & 68.561 & 77.315 & 77.505 \\
+Temperature & 69.806 & 77.741 & 78.062 \\
+Adaptive temperature & 69.865 & 77.757 & 78.074 \\
+Split & 69.858 & 77.757 & 78.067 \\
+Hidden network, temperature & 69.956 & 77.839 & 78.097 \\
+Hidden network, split & 69.975 & 77.796 & 78.095 \\
+\bottomrule
+\end{tabular}
+\caption{Mean one-step acceptance on the 40 test files, in percent.}\label{tab:4}
+\end{table}
+
+\noindent\textbf{Generated prefixes.} We sampled 32 untruncated tokens with the large model from one 64-token prompt per test and transfer file. For a four-proposal round starting at a sampled prefix, the expected number of emitted tokens includes a guaranteed one plus the sum of probabilities of accepting each successive prefix of proposals. A paired estimator on a target trajectory $Y$ is
+\[
+1+\sum_{j=1}^4\alpha_j\prod_{i<j}\min\biggl(1,\frac{q_i(Y_i)}{p_i(Y_i)}\biggr),
+\]
+where $\alpha_{j}$ is the full one-step overlap at step $j$. Indeed an accepted path has probability mass equal to the product of the pointwise minima. Divide by the target path mass and sum out the final accepted token. Average over eight disjoint blocks per prompt. These estimates concern rounds starting at given target prefixes. A live verifier may visit different round boundaries.
+
+Original, temperature, adaptive and split yielded respectively 2.587, 2.605, 2.604 and 2.604 tokens for 135M, 2.978, 2.992, 2.992 and 2.990 for 360M, and 3.029, 3.047, 3.053 and 3.051 for 0.5B. There is no consistent advantage over the strongest simple controls. This motivated stopping before serving integration. We timed teacher-free generation and did not claim multi-token verifier throughput.
+
+\section{The Gaussian question and the old reduction}\label{sec:10}
+
+This part studies an oracle that sees all rows and the target. Let $W$ have $V$ independent standard Gaussian rows in $\mathbb{R}^{d}$. A uniformly weighted target $U$ is supported on an independent set $S$ of $k$ rows. Both $k$ and $V/k$ diverge. Write $L=\ln(V/k)$ and $c_{k}=d/(kL)$. Minimize $D(U\parallel\sum_{j}\pi_{j}P(h_{j}))$ over gates and queries, where $P(h)$ is the softmax of $Wh$. Denote the infimum by $D_{r}$. Use either separate caps $\lVert h_{j}\rVert\le A\sqrt{L}$ or the common budget $\sum_{j}\lVert h_{j}\rVert^{2}\le rA^{2}L$. The branch count $r$ and $A>0$ are fixed. In this part $T$ denotes a scalar.
+
+Put $u=\sqrt{2}$, $T=\min(A,u)$, $F(t)=1+t^{2}/2$, $x_{0}=F(T)/T$ and
+\[
+\lambda_{k}=\sqrt{L}(x_{0}-\sqrt{rc_{k}}).
+\]
+Assume $\lambda_{k}$ is bounded. Theorem 10 of \href{https://github.com/Myles-Li/shared-softmax-kl/blob/v1.1/paper.pdf}{Sharing or widening a softmax? (v1.1)} gives a second-order shift $\theta_{r}$ when $k/\sqrt{L}\to\infty$, also for two branches and even $k$ without this restriction. At $\lambda_{k}\to\theta_{r}$ the old conclusion $D_{r}=o_{P}(\sqrt{L})$ leaves open both the scale and the raw loss. We retain its probability model and cite its Proposition 9 explicitly.
+
+\noindent\textbf{Reduction from v1.1.} Write $Q=W_{S}W_{S}^{\top}$, $H=(Q-dI)/\sqrt{dk}$. For a partition let $p_{j}$ be its fractions, $e_{j}$ its unit group indicators and $g_{j}=e_{j}^{\top}He_{j}$. For radii $t_{j}=\lVert h_{j}\rVert/\sqrt{L}$ put $y_{j}=t_{j}\sqrt{p_{j}}$ and $C_{j}^{2}=c_{k}+\sqrt{c_{k}/L}g_{j}$ with $C_{j}\ge0$. Set $g_{j}=0$ on empty groups. Then
+\[
+D_{r}=L\min\sum_{j}[p_{j}+y_{j}^{2}/2-C_{j}y_{j}]_{+}+O_{P}(\ln L),
+\]
+with the same radius budgets and $t_{j}\le u$. The remainder is $O_{P}(1)$ under separate caps $A<u$. The minimization includes partitions chosen after seeing the target rows. The result follows by assigning the winning branch at each word, controlling all outside denominators and interpolating constant scores on each group. The old interpolation bound also implies raw loss tending to zero if all fractions are bounded below and every signed cost times $L$ tends to minus infinity.
+
+The next three sections give a different reduction at additive error $o_{P}(1)$ and an overlap estimate. Later sections compute the residual law when $r=2$. The old result already exhibits a parity effect for $k/\sqrt{L}\to0$ under separate caps. We study the intermediate ratio as well.
+
+\section{A reduction on the original scale}\label{sec:11}
+
+\begin{theorem}\label{result:3}
+Let $r$ be fixed, $d/(kL)$ tend to a positive constant, and all admissible radii be bounded by $a<u$. Allow any target $R$ supported on $S$ that can depend on $W_{S}$ but is independent of the outside conditional on those rows. For scores $z_{j}\in\mathbb{R}^{k}$ set
+\[
+m_j^2=z_j^\top Q^{-1}z_j,\quad B_{ji}=\frac{\exp z_{ji}}{\sum_{l\in S}\exp z_{jl}+(V-k)\exp(m_j^2/2)}.
+\]
+Let $D^{\ast}$ be the minimum of $\sum_{i}R_{i}\ln(R_{i}/(\sum_{j}\pi_{j}B_{ji}))$ under the same budgets with $\lVert h_{j}\rVert$ replaced by $m_{j}$. Then $D_{r}(R)=D^{\ast}+o_{P}(1)$. This applies to the joint budget if $\sqrt{r}A<u$. Moreover, for deterministic $R$ with entropy deficit $\ln k-H(R)=O(L)$, including $U$, and $k/L\to\infty$, $D^{\ast}$ differs from a deterministic sequence by $o_{P}(1)$. This sequence need not be easy to evaluate.
+\end{theorem}
+
+\begin{proof}
+Almost surely $Q$ is invertible for large sizes. Each $m_{j}$ is the minimum query length realizing $z_{j}$. Uniformly on the radius ball the outside sum is at least $(V-k)\exp(\lVert h\rVert^{2}/2-o_{P}(1))$. For completeness, truncate each mean-one variable $\exp(W_{i}h-\lVert h\rVert^{2}/2)$ at $\exp(\rho L)$ for $a^{2}/2<\rho<1$. The discarded expectation is exponentially small by Gaussian tilting. The multiplicative bounded-sum tail for relative error $1/L$ is at most $2\exp(-c(V-k)\exp(-\rho L)/L^{2})$ for some $c>0$. A mesh of spacing $\exp(-2L)$ costs $O(dL)$ in log cardinality. The truncated empirical mean has Lipschitz constant at most
+\[
+\exp(\rho L)(\lVert W_{S^{c}}\rVert_{\mathrm{op}}/\sqrt{V-k}+a\sqrt{L}),
+\]
+by Cauchy--Schwarz. The standard Gaussian operator bound makes the first ratio bounded in probability. This proves the uniform lower bound. For a fixed finite list selected from the target rows, the discarded part is also small by conditional Markov. See v1.1, Section 7.
+
+The lower bound and minimum norm give the converse even for an adaptive optimizer. For the upper bound take a measurable approximate minimizer of the reduced problem and use its minimum-norm queries. Conditional independence gives the matching estimate. A multiplicative normalizer error of $\exp(\pm\varepsilon)$ changes each mixture log probability by at most $\varepsilon$. This proves the claim. The upper step cannot select scores using outside rows.
+
+\section{Stability and separation of the branches}\label{sec:12}
+
+\noindent\textbf{Proof of Theorem~\ref{result:3}, continued.} Compare target matrices $M,M'$ with smallest singular values at least $\sqrt{d}/2$ and operator distance $\delta$. A query $h$ can be repaired to realize the same scores on $M'$ at length at most $(1+2\delta/\sqrt{d})\lVert h\rVert$ by applying its right inverse to $(M-M')h$. Scale the new query by $\rho=(1+2\delta/\sqrt{d})^{-1}$. Its length is no greater than before. At fixed outside mass $N=(V-k)\exp(\lVert h\rVert^{2}/2)$, log-sum-exp convexity bounds each new log probability below by
+\[
+\rho\ln B_{i}-(1-\rho)\ln(k+N).
+\]
+For mixtures one must account for the gates. For each word use its old posterior branch law $a$ in the log-sum variational formula. The new log probability is at least the same interpolation of the old log probability and $-\max_{j}\ln(k+N_{j})-D(a\parallel\pi)$. Averaging, the posterior penalty is at most $\ln r$ at optimal gates. Indeed, maximizing over gates with posteriors fixed makes $\pi=\sum_{i}R_{i}a_{i}$, so the average penalty is mutual information. The old average log probability is at most $-H(R)$, where $H$ denotes entropy. Thus the change is bounded by
+\[
+(1-\rho)(\ln k+LF(a)-H(R)+\ln r).
+\]
+Here $\ln(k+N)\le\ln k+LF(a)$. Interchanging the two matrices gives a Lipschitz constant $O(L/\sqrt{d})$ for Frobenius distance on the good set. Extend by the infimum of cones with that slope. Gaussian concentration around a median and the high probability of the good set finish the proof.
+\end{proof}
+
+\begin{proposition}[hard assignment]\label{result:4}
+Return to uniform $U$, bounded $\lambda_{k}$ and either budget. At additive error $o_{P}(1)$ the optimal loss equals the minimum of
+\[
+\sum_{j}p_{j}D(U_{G_{j}}\parallel P(h_{j}))
+\]
+over partitions and feasible queries. Omit empty groups. Use full denominators, including other target rows. Under Theorem~\ref{result:3}'s cap the outside may also be replaced as there.
+\end{proposition}
+
+\begin{proof}
+Gates $p_{j}$ prove the easy inequality. A balanced trial gives $D_{r}=o_{P}(L)$ even if $k$ grows slowly. Assign each word to its largest gated probability at an optimizer. The converse used in Proposition 9 gives vanishing normalized positive parts for this partition. With $s=x_{0}/\sqrt{r}$, $b=T/\sqrt{r}$ and clipped radii, the sum of the positive parts is at least
+\[
+\sum_{j}(y_{j}-b)^{2}/2+\sum_{j}(s-C_{j})y_{j}
+\]
+because $\sum y_{j}\le rb$, $s\ge b$ and $r(sb-b^{2}/2)=1$. Thus $y_{j}\xrightarrow{P}b$ and each $p_{j}\le1/r+o_{P}(1)$, forcing balance.
+
+\section{The geometry of nearly optimal partitions}\label{sec:13}
+
+\noindent\textbf{Proof of Proposition~\ref{result:4}, continued.} In the same converse retain the cosine between $h_{j}$ and $W_{S}^{\top}e_{j}$ in the group score bound. Its coefficient before clipping is $C_{j}t_{j}\sqrt{p_{j}}$, bounded away from zero. The signed lower cost before clipping uses $F(t)$ up to $u$ and $ut$ thereafter. With the cosine set to one this cost is at least $-o_{P}(1)$ on every group, by the balance just proved. For $t>u$ the clipped limit must be $T=u$ and $s=u/\sqrt{r}$. Thus each cosine tends to one. Since $Q/d=I+o_{P}(1)$ in operator norm, each score vector on the target rows is a multiple of its group indicator up to Euclidean error $o_{P}(L\sqrt{k})$. In particular, off-group scores are $o_{P}(L)$ on all but a vanishing fraction of indices, in the sense of empirical convergence in probability.
+
+The sum of the positive terms of the average log loss is bounded by $D_{r}+1$. On a uniformly sampled target word the mixture probability is at least $k^{-1}\exp(-o_{P}(L))$ in the same sense. Each losing branch there contributes at most $k^{-1}\exp(-L+o_{P}(L))$ by the uniform denominator bound. The negative log of the maximum posterior share is bounded by $\ln r$ and tends to zero on average. Replacing each mixture by its winning term therefore costs $o_{P}(1)$. Reoptimizing just the gates gives the stated hard objective. The outside substitution follows as in Theorem~\ref{result:3} by choosing the reduced hard optimizer first.
+\end{proof}
+
+\noindent\textbf{Why the unscaled error matters.} Under separate caps $A<u$, writing $J_{j}=p_{j}+y_{j}^{2}/2-C_{j}y_{j}$, Jensen on each hard group gives
+\[
+D_{r}\ge\min\ln(1+\exp(L\sum_{j}J_{j}))-o_{P}(1).
+\]
+Indeed the group loss is at least $\ln(1+\exp(LJ_{j}/p_{j})/p_{j})-o_{P}(1)$ by geometric versus arithmetic means and the outside estimate. Drop $1/p_{j}$ and use convexity. For use with sharper bounds below one may keep the actual winning partition and radii throughout the proof. Dropping the positive parts in a minimum over arbitrary partitions can be wasteful.
+
+The two original-scale reductions do not compute a closed limiting constant. They remove all outside rows, or all soft assignments, without introducing an order-one entropy error. The first still requires a nonconvex search. Conditional on a hard partition the individual log-normalizer objectives are convex in the queries, including with the joint ball constraint.
+
+\section{Two branches and a common random term}\label{sec:14}
+
+Set $r=2$. Write $w=\mathbf{1}/\sqrt{k}$, $v=\sigma/\sqrt{k}$ for signs $\sigma$, and
+\[
+W_{0}=w^{\top}Hw,\quad E=v^{\top}Hv,\quad Z=w^{\top}Hv,\quad p=\lvert G_{+}\rvert/k.
+\]
+Here $G_{+}$ is the positive group. Thus $4pg_{+}=W_{0}+E+2Z$ and $4(1-p)g_{-}=W_{0}+E-2Z$. Define
+\[
+H_k(\sigma)=k^{-1/2}\sum_{i<j}J_{ij}\sigma_i\sigma_j,\qquad e_{\star}=\lim_k\mathbb E\max_\sigma H_k(\sigma)/k
+\]
+for independent standard Gaussians $J_{ij}$. The old shift $\theta_{2}=e_{\star}/\sqrt{2}$ follows from the sign expansion, since the mean direction has vanishing energy and imposing balance costs $o_{P}(1)$ in energy per site. For this last fact a maximizing sign, randomized by its global sign, is uniform by sign conjugation. Flip $O_{P}(\sqrt{k})$ excess signs and use the operator norm bound. The finer scale requires better control. Here SK abbreviates the Sherrington--Kirkpatrick spin glass.
+
+\noindent\textbf{Quantitative input (Q).} Write $G_{k}=\max_{\sigma}H_{k}(\sigma)$. We use
+\[
+e_{\star}-\mathbb{E}G_{k}/k=o(k^{-1/2}),\quad\operatorname{Var}(G_{k})=o(\sqrt{k}).
+\]
+These follow from the upper bounds $O(k^{-2/3})$ and $O(k^{7/15})$ in \href{https://arxiv.org/pdf/2609.09103#page=5}{Aronow and Lopatto, Theorem 1.3}, using their off-diagonal normalization (1.1). That preprint invokes the interval-support result of \href{https://arxiv.org/abs/2607.11756}{Lopatto}. We state this dependency explicitly. We have not independently verified those long spin-glass proofs.
+
+\begin{theorem}[fine window, using Q]\label{result:5}
+Suppose $k$ is even, $k=o(L)$ and $\sqrt{k}(\lambda_{k}-\theta_{2})\to b_{0}\in\mathbb{R}$. Under separate caps $A<u$,
+\[
+\frac{D_{2}}{T\sqrt{L/k}}\xrightarrow{\mathrm{law}}[b_{0}-N/2]_{+},\quad N\sim\mathcal{N}(0,1).
+\]
+For all other budgets the same assertion holds if $\ln L=o(\sqrt{L/k})$. For a joint budget with $A<u$ it also holds for odd $k$ if $k/L^{1/3}\to\infty$ and the log condition holds. At exact tuning the limit has an atom of one half at zero and positive probability above every positive threshold. A weak limit at zero by itself does not imply vanishing unscaled loss on those samples.
+\end{theorem}
+
+\section{How to impose two constraints for little cost}\label{sec:15}
+
+\begin{lemma}[using Q]\label{result:6}
+Let $H^{0}$ be a Gaussian orthogonal ensemble (GOE) matrix divided by $\sqrt{k}$, with unscaled diagonal variance two and off-diagonal variance one. There exist signs with prescribed nearest balance such that
+\[
+v^{\top}H^{0}v=2e_{\star}+o_{P}(k^{-1/2}),\quad w^{\top}H^{0}v=o_{P}(k^{-1/2}).
+\]
+Nearest balance means a fixed choice of sign sum zero, or one for odd $k$.
+\end{lemma}
+
+\begin{proof}
+We first need many nearly optimal signs, before imposing balance. Use a common array of couplings and independently perturb each copy by the Ornstein--Uhlenbeck operation with correlation $\exp(-t_{k})$ to the original. Choose $t_{k}$ so that
+\[
+\operatorname{Var}(G_{k})/k\ll t_{k}\ll1/\sqrt{k},
+\]
+where both comparisons mean little-oh. The expected loss evaluated on the original array is $(1-\exp(-t_{k}))\mathbb{E}G_{k}=o(\sqrt{k})$ by Gaussian regression. For each fixed number of copies all their original energy deficits are therefore $o_{P}(\sqrt{k})$, using (Q).
+
+The normalized overlaps of distinct maximizers converge to zero. In detail, for two arrays of correlation $\exp(-s)$ write $R_{s}$ for their maximizers' sign overlap divided by $k$. The correlation of gradients of the two maxima is
+\[
+C(s)=(k\mathbb{E}R_{s}^{2}-1)/2.
+\]
+The subtraction is for omitted diagonal terms. Except on a null set the maximizing pair of signs is unique up to a global flip. The Hermite expansion gives $C(s)\ge0$ decreasing and
+\[
+\operatorname{Var}(G_{k})=\int_{0}^{\infty}\exp(-s)C(s)\,\mathrm{d}s.
+\]
+Indeed the degree-$n$ variance contributes $n\exp(-(n-1)s)$ times itself to $C(s)$ for $n\ge1$. Lipschitz continuity gives finite Gaussian gradient energy. This is the standard Gaussian covariance identity used in \href{https://arxiv.org/abs/0907.3381}{Chatterjee's disorder-chaos method}. Thus $C(2t_{k})\le\operatorname{Var}(G_{k})/(1-\exp(-2t_{k}))=o(k)$. This proves the overlap assertion for the copies.
+
+Independently conjugate every array by the same uniform diagonal sign matrix and carry the maximizers along. Conditional on the original signs their rescaled imbalances form a sum of independent bounded vectors divided by $\sqrt{k}$ with covariance their overlap matrix. For any fixed number of copies, that covariance tends to the identity in probability. The multivariate central limit theorem gives independent standard normals in the limit. Global sign choices before the conjugation do not matter.
+
+\section{Removing the cross term}\label{sec:16}
+
+\noindent\textbf{Proof of Lemma~\ref{result:6}, continued.} For every fixed tolerance one can first take a sufficiently large fixed number of copies to make at least one imbalance smaller than that tolerance times $\sqrt{k}$ with arbitrarily high probability. Equivalently one may use a slow diagonal sequence. We also need small cross terms. To obtain these independently, first perform the preceding construction for an auxiliary GOE matrix $B$ at scale $1/\sqrt{k}$ and use only the block $PBP$ in the final matrix, where $P=I-ww^{\top}$.
+
+For each of the finitely many candidates, repair the imbalance by flipping the necessary majority signs of smallest absolute local field $\lvert (B\sigma)_{i}\rvert$. Since $\lVert B\sigma\rVert^{2}=O_{P}(k)$, a positive fraction of the majority has bounded field, uniformly in the signs. For $m$ flips the resulting change of $v^{\top}Bv$ is $O_{P}(m/k)$ by expansion and the operator bound on the quadratic remainder. All repairs take $O_{P}(\sqrt{k})$ flips, preserve vanishing overlap, and cost an arbitrarily small multiple of $1/\sqrt{k}$ for candidates with sufficiently small imbalance. After repair the projection to $PBP$ changes energies by $O_{P}(1/k)$ or less.
+
+Complete $PBP$ with independent GOE blocks along $w$ to obtain $H^{0}$. Conditional on the repaired candidates, the cross terms multiplied by $\sqrt{k}$ are Gaussian with covariance given by their projected overlaps, up to a vanishing contribution of the new scalar block. Thus these variables are asymptotically independent standard normals, jointly independent in the limit of the original rescaled imbalances. A fixed large number of copies makes simultaneous smallness of both coordinates likely, since a two-dimensional normal gives positive mass to every square around zero. More precisely, first bound $\lVert B\rVert$ by a fixed constant with arbitrarily high probability. The field cutoff can then be fixed uniformly. Next choose the tolerance and number of copies, and finally let $k$ grow. The diagonal of $B$ contributes $O_{P}(1/k)$ to every sign energy. The unrestricted maximum in the completed matrix is also $2e_{\star}+o_{P}(k^{-1/2})$ by (Q). This proves the lemma.
+\end{proof}
+
+\noindent\textbf{Why a single optimizer is insufficient.} A generic repaired maximum can have a cross term of order $1/\sqrt{k}$, exactly the size of the common fluctuation. The argument uses many candidates to suppress this term. It requires no independence between a final selected optimizer and the scalar block. All candidate statements can be expressed as existence events on the final matrix.
+
+\section{Transferring the fine law to the random table}\label{sec:17}
+
+\noindent\textbf{Coupling.} For group fractions bounded away from zero one can couple the forms $g_{j}$ to GOE forms, uniformly, with error
+\[
+O_{P}(1/\sqrt{L})+o_{P}(1/\sqrt{k}).
+\]
+The same holds for sign and mean forms and their cross terms. In the Bartlett decomposition write $Q=(\sqrt{d}I+B)(\sqrt{d}I+B)^{\top}$. The strict lower triangle of $B$ consists of independent standard Gaussians. The independent diagonal entries are $\chi_{d-i+1}-\sqrt{d}$. Couple twice the centered chi fluctuations $2(\chi_{n}-\sqrt{n})$ to independent variance-two normals by quantiles. The mean absolute errors tend to zero uniformly for $d-k+1\le n\le d$, by the chi central limit theorem and uniform integrability. The deterministic shifts are $O(k/\sqrt{d})$. For our vectors every coordinate product is $O(1/k)$, so averaging absolute diagonal errors and dividing by $\sqrt{k}$ suffices. The old Gaussian matrix bound $\lVert B\rVert_{\mathrm{op}}=O_{P}(\sqrt{k})$ gives $O_{P}(1/\sqrt{L})$ for the quadratic remainder. In particular the coupled mean form is $\sqrt{2/k}N_{k}$ for a standard normal $N_{k}$.
+
+\noindent\textbf{Lower bound in Theorem~\ref{result:5}.} Denote $\varepsilon=1/\sqrt{L}$ and $r_{y}=\lVert y-b\mathbf{1}\rVert$. The program value is $O_{P}(\varepsilon)$ using balance for even $k$. For the odd joint case use the adjustment in Section~\ref{sec:18}, whose deterministic cost is $O(1/k^{2})=o(\varepsilon)$. We have
+\[
+C_{j}=s+\varepsilon(g_{j}/2-\lambda_{k}/\sqrt{2})+O_{P}(\varepsilon^{2}).
+\]
+By coercivity $r_{y}=o_{P}(1)$ and the individual upper bounds on signed costs give $\lvert p-1/2\rvert=O_{P}(\varepsilon+r_{y})$. Substituting the expansion into the signed sum and keeping the square penalty yields
+\[
+\sum_{j}J_{j}\ge T\varepsilon(\lambda_{k}-(W_{0}+E)/(2\sqrt{2}))-O_{P}(\varepsilon^{2}).
+\]
+Indeed $g_{+}+g_{-}=W_{0}+E-2(p-1/2)(g_{+}-g_{-})$, and every $O_{P}(\varepsilon r_{y})$ loss is absorbed by $r_{y}^{2}/2$ with an $O_{P}(\varepsilon^{2})$ remainder. This estimate holds for every partition whose positive costs sum to $O_{P}(\varepsilon)$. Use the unrestricted sign maximum and clip the aggregate at zero. After multiplication by $L$, the errors from coupling and the old reduction are negligible on the asserted scale.
+
+\section{Attainment and the regime of bounded loss}\label{sec:18}
+
+\noindent\textbf{Upper bound in Theorem~\ref{result:5}.} Apply Lemma~\ref{result:6} and transfer its signs to the original table. For even $k$ take both radii equal to $T$. Both signed costs equal
+\[
+(T\varepsilon/2)(\lambda_{k}-(W_{0}+2e_{\star})/(2\sqrt{2}))+o_{P}(\varepsilon/\sqrt{k}).
+\]
+For odd $k$ under a joint budget below turnover, let $\delta=p-1/2$ be $1/(2k)$. Start with $t_{+}=T+h\delta$ and $t_{-}=T-h\delta$ where $h=F(T)/(x_{0}-T)$. Rescale both by $T/\sqrt{T^{2}+h^{2}\delta^{2}}$ to meet the budget. At $p=1/2,t=T$ the derivatives of $pF(t)-st\sqrt{p}$ in $p,t$ are $F(T)/2$ and $(T-x_{0})/2$. Thus the first-order terms cancel. The new errors $O_{P}(\delta^{2}+\varepsilon\lvert \delta\rvert)$ are negligible if $k/L^{1/3}\to\infty$. This establishes the stated expansion for each group. Clipping and summing give the same random positive part as the lower bound, since $\sqrt{k}W_{0}/(2\sqrt{2})=N_{k}/2+o_{P}(1)$. \unskip\nobreak\hfill\BlackBox
+
+\begin{corollary}\label{result:7}
+Under Theorem~\ref{result:5}, $\Pr(D_{2}\le d_{0})\to\Pr(N/2>b_{0})$ for every fixed $d_{0}>0$.
+\end{corollary}
+\begin{proof}
+Indeed, outside a strip of arbitrarily small fixed width around $N_{k}/2=b_{0}$ one side has diverging loss by the converse. On the other side both signed exponents diverge negatively and the old interpolation bound makes the raw loss vanish. The Gaussian strip probability can be sent to zero. Integer dimensions allow the tuning by rounding $kL(x_{0}-\lambda_{k}/\sqrt{L})^{2}/2$, with negligible error.
+\end{proof}
+
+\begin{corollary}[using Q]\label{result:8}
+Under separate caps $A<u$, $k\ge cL$ for some $c>0$ and $\lambda_{k}=\theta_{2}+O(1/\sqrt{L})$, one has $D_{2}=O_{P}(1)$ and $1/D_{2}=O_{P}(1)$.
+\end{corollary}
+\begin{proof}
+For the upper bound take nearest balance, costing $O(1/k)$ in fractions. The previous estimates give $O_{P}(1)$ after multiplication by $L$. For the lower bound use Proposition~\ref{result:4} on the actual winning partition, whose positive costs sum to $O_{P}(\varepsilon)$ by the old converse. The signed lower bound is $-O_{P}(1)$ after multiplication by $L$. The softplus bound of Section~\ref{sec:13} then proves the claim. When $k/L$ diverges, Theorem~\ref{result:3} additionally gives concentration around a deterministic sequence. Its limit is open.
+\end{proof}
+
+\section{Intermediate rounding under separate caps}\label{sec:19}
+
+This result needs no quantitative input (Q). Let $0<A\le u$, $k/\sqrt{L}\to\ell\in(0,\infty)$, $\lambda_{k}\to\lambda$ and keep $r=2$. Define $m=\sqrt{2/\pi}$. With $B$ an independent scaled GOE as above and $\xi$ a vector of independent standard normals, define the constrained energy profile
+\[
+\begin{gathered}
+h(z)=\lim_{\eta\downarrow 0}\limsup_{k\to\infty}\mathbb E\max_{|q-z|<\eta} v^\top B v,\\
+q=\xi^\top\sigma/k,\qquad |z|\le m.
+\end{gathered}
+\]
+Here and below the signs in the definition have nearest balance. Set an empty maximum equal to zero in this definition. For fixed positive tolerance emptiness has vanishing probability.
+
+\begin{theorem}\label{result:9}
+The function $h$ is continuous, even and concave, with $h(0)=2e_{\star}$ and $h(z)<h(0)$ for $z\ne0$. Put $a(z)=\lambda-h(z)/(2\sqrt{2})$. For a subsequence of fixed parity define $d_{0}=0$ for even sizes and $d_{0}=1/2$ for odd sizes. Then
+\[
+\frac{D_2}{T\sqrt L}\xrightarrow{P}\min_{0\le z\le m}\max\left(0,a(z),\frac{a(z)+|x_0d_0/\ell-z/\sqrt2|}{2}\right).
+\]
+\end{theorem}
+In particular at $\lambda=\theta_{2}$ the right side is strictly positive for odd sizes and zero for even sizes. A limit of zero on this scale leaves the original scale unresolved unless an additional result applies.
+
+\noindent\textbf{Proof of the profile assertion.} Sort the marks $\xi_{i}$ and replace them by the deterministic conditional means of the standard normal in successive probability bins of mass $1/k$. The mean absolute discrepancy tends to zero in probability by empirical quantile convergence in $L^{1}$ (truncate the tails and use the empirical distribution theorem). Permuting the independent GOE does not change its law. The discrepancy bounds the mark error simultaneously for every sign. Thus it suffices to work with the deterministic marks, allowing arbitrary small enlargements of tolerances. Their largest attainable $q$ tends to $m$ by assigning plus to the upper half. Intermediate values can be reached within $o(1)$ by exchanges of pairs, because the maximum absolute mark is $o(k)$. Replacing an odd size by a neighboring even size changes the mark by $o(1)$ uniformly under a single deletion and a bounded number of repairs. This follows by comparing the same quantile step functions in $L^{1}$. It changes normalized GOE energies by $o(1)$ in mean using the principal minor coupling and the operator bound.
+
+\section{Why the profile exists}\label{sec:20}
+
+For clarity, on the deterministic marks define $h$ by the same decreasing-tolerance limsup. Fix $z$, tolerance $\eta>0$ and an energy slack. Choose a sufficiently large even block of size $n$ whose expected maximum at tolerance $\eta/4$ is at least $h(z)$ minus the slack. A long vector can use independent copies of this constraint on blocks of size $n$, plus a balanced remainder of size less than $n$. The sorted concatenation of their marks differs from the desired marks by mean absolute error less than $\eta/2$ for large enough $n$ and total size. Indeed each block empirical law is close to the normal in one-dimensional transportation distance, convex under mixing. Use the permutation matching sorted marks. Every concatenated candidate meets the larger tolerance.
+
+The full scaled Hamiltonian $kv^{\top}Bv$ has covariance $2kR^{2}$ for sign overlap $R$. The sum of independent block Hamiltonians has the same variance and at least this covariance, by convexity of the square. Sudakov--Fernique therefore bounds the expected full maximum below by the sum of the separate expected maxima. This proves that the liminf at every larger tolerance is at least $h(z)$. The same construction with two block sizes and their proportions gives concavity. Shrinking the tolerances gives upper semicontinuity by set inclusion. Sign reversal gives symmetry. A finite concave upper semicontinuous function here is continuous up to both endpoints, by the chord lower bound at each endpoint.
+
+Gaussian concentration for deterministic constraints follows from the $\sqrt{2/k}$ Lipschitz constant in independent Gaussian coordinates. Consequently every point on the graph is approximable in probability, with an arbitrarily slowly shrinking tolerance. A finite interval cover gives the simultaneous upper envelope $v^{\top}Bv\le h(q)+o_{P}(1)$, clipping $q$ to the domain. To see this, at each center use a small fixed interval whose limiting upper expectation is within the desired error of its height. Shrink it to control variation of $h$ and use a finite subcover. This also transfers the definition and conclusions to the random marks.
+
+\noindent\textbf{Strict maximum.} The unconstrained sign maximum tends to $2e_{\star}$. An independently chosen balanced optimizer ignoring the marks has $q=o_{P}(1)$, proving $h(0)=2e_{\star}$. To exclude a second maximum, consider the set of balanced signs within $\delta$ of the balanced maximum in energy per site. We show that the largest absolute independent mark on this set goes to zero as $\delta$ goes to zero after the size limit.
+
+\section{Excluding a flat top and completing the limit}\label{sec:21}
+
+Pack the near-maximizers modulo sign at fixed distance $\rho>0$ in the metric $\min(\lVert v-v'\rVert,\lVert v+v'\rVert)$. Choose a maximal packing measurably. If it has at least $\exp(ck)$ elements for $c>0$, the conditional expected maximum of their energies in an independent scaled GOE $B'$ is at least a positive constant depending only on $\rho,c$. Indeed squared Gaussian distances are $4(1-R^{2})/k$, so Sudakov--Fernique compares to independent normals with variance a fixed positive multiple of $\rho^{2}/k$. Outside this event the conditional expected maximum is nonnegative. Evaluating $B+tB'$ on this packing and using its law shows that the packing-event probability times this constant is at most
+\[
+(\delta+Ct^{2})/t
+\]
+for any $t>0$, since the expected maximum is bounded. Take $t=\sqrt{\delta}$. On the complementary event the independent marks at the centers have variance $1/k$, hence their maximum absolute value is at most $2\sqrt{c}$ with probability tending to one. The remaining signs cost at most $\rho\lVert \xi\rVert/\sqrt{k}$. Let $c,\rho$ be arbitrarily small. Thus no fixed nonzero mark can have maximal limiting energy.
+
+\noindent\textbf{Proof of the loss formula.} For separate caps the optimal radius minimizing signed cost at a fixed fraction is $\min(T,C_{j}/\sqrt{p_{j}})$. At $C_{j}=s$ the minimized positive cost is bounded below by $F(T)[p_{j}-1/2]_{+}/2$ as in v1.1, Proposition 11. The perturbation of $C_{j}$ is $O_{P}(1/\sqrt{L})$ uniformly, so only $p=1/2+O_{P}(1/\sqrt{L})$ matters. The radius can be set to $T$ at cost $O_{P}(1/L)$ there, including at $T=u$ by completing the square.
+
+For fixed bounded $d'=\lvert G_{+}\rvert-k/2$, the signed costs multiplied by $\sqrt{L}/T$ become $(a\pm b)/2+o_{P}(1)$, with $a=\lambda-E/(2\sqrt{2})$, $b=x_{0}d'/\ell-Z/\sqrt{2}$. Use the GOE coupling. Repairing boundedly many labels costs $o_{P}(1)$ in both forms. On balanced vectors the compressed GOE block has the law of the independent $B$ for the energy, and its cross term has the independent mark law by orthogonal invariance. At nearest balance the projection error vanishes. The sum of positive parts is $\max(0,a,(a+\lvert b\rvert)/2)$. Apply the profile, since this expression is nondecreasing in $a$. One may take $d',z\ge0$ by symmetry. Decreasing $d'$ to its smallest allowed nonnegative value and decreasing $z$ proportionally can only improve the objective by concavity and symmetry. This proves the formula. \unskip\nobreak\hfill\BlackBox
+
+\section{Odd supports with a common budget}\label{sec:22}
+
+A joint constraint changes the rounding scale. The next result resolves the boundary left by the sufficient condition in Theorem~\ref{result:5}. Use $A=T<u$, odd $k=o(L)$, $\ln L=o(\sqrt{L/k})$, and $\sqrt{k}(\lambda_{k}-\theta_{2})\to b_{0}$. Put
+\[
+h=F(T)/(x_{0}-T),\quad K=2Th+\frac{x_{0}(h-T)^{2}}{2T},\quad R=1/\sqrt{kL}+1/k^{2}.
+\]
+
+\begin{theorem}[using Q]\label{result:10}
+In the coupling of Theorem~\ref{result:5},
+\[
+D_{2}=[T\sqrt{L/k}(b_{0}-N_{k}/2)+\frac{KL}{4k^{2}}]_{+}+o_{P}(LR).
+\]
+Thus for $k/L^{1/3}\to c\in(0,\infty)$ the normal positive part acquires the extra shift $K/(4Tc^{3/2})$ inside the brackets after division by $T\sqrt{L/k}$. If the ratio tends to zero, $k^{2}D_{2}/L\xrightarrow{P}K/4$. For $T=1$ the constants are $h=3$ and $K=9$. Under separate caps, the old small-size odd penalty is of order $L/k$ instead.
+\end{theorem}
+
+\begin{proof}
+Let $\delta=p-1/2$, $t_{+}=m+q$, $t_{-}=m-q$ and $r_{0}=T^{2}-m^{2}-q^{2}\ge0$. Write $J_{+}^{0},J_{-}^{0}$ for signed costs with both $C_{j}=s$. Then
+\[
+J_+^0+J_-^0=1+\frac{m^2+q^2}2+2m\delta q-\frac{x_0}2\sum_{i\in\{1,-1\}}(m+iq)\sqrt{1+2i\delta}.
+\]
+If $\delta,q=O_{P}(\sqrt{R})$ and $T-m=O_{P}(R)$, expansion gives
+\[
+J_+^0+J_-^0=2T\delta q+\frac{x_0(q-T\delta)^2}{2T}+\Bigl(\frac{x_0}T-1\Bigr)\frac{r_0}2+o_P(R).
+\]
+Indeed expand the roots to $1\pm\delta-\delta^{2}/2+O(\lvert \delta\rvert^{3})$ and use $2T(T-m)=q^{2}+r_{0}+(T-m)^{2}$. In the construction of Section~\ref{sec:18} choose the nearest imbalance and radii. Then $q=h\delta+O(\delta^{3})$ and $r_{0}=0$. The two deterministic costs are equal through second order by their sign symmetry and cancellation of the linear terms. The optimal signs of Lemma~\ref{result:6} make the two random corrections equal up to $o_{P}(R)$, since $\varepsilon\lvert \delta\rvert=o(R)$. This gives the desired upper bound and an $O_{P}(R)$ trial for the program.
+
+\noindent\textbf{Finite check.} The script \texttt{rounding.py} varies the imbalance and optimizes the radius difference locally in decimal arithmetic. With $T=1.38$ and $k=1,000,001$ the searched deterministic positive cost divided by $K/(4k^{2})$ was 0.999147. At $k=100,000,001$ the ratio reached 0.999991. The coefficient diverges as $T$ approaches turnover, so this calculation gives no uniform estimate in the cap.
+
+\section{Why more imbalance cannot improve the correction}\label{sec:23}
+
+\noindent\textbf{Proof of Theorem~\ref{result:10}, continued.} For a minimizer the individual costs are at most $O_{P}(R)$. The coercive bound first gives $r_{y}=O_{P}(\sqrt{R+\varepsilon})$ and $\lvert \delta\rvert=O_{P}(R+\varepsilon+r_{y})$. Retain half the square penalty in Section~\ref{sec:17}, absorbing $O_{P}(\varepsilon r_{y})$ into the rest. This bounds the signed sum below by
+\[
+r_{y}^{2}/4+T\varepsilon(\lambda_{k}-(W_{0}+E)/(2\sqrt{2}))-O_{P}(\varepsilon^{2}+\varepsilon R).
+\]
+The unrestricted maximum under (Q) and the coupling show that the middle term is bounded below by $-O_{P}(R)$. Thus $r_{y}=O_{P}(\sqrt{R})$ and $\delta=O_{P}(\sqrt{R})$. In particular $m-T,q=O_{P}(\sqrt{R})$. The stochastic correction to the signed sum is bounded below by $-O_{P}(R)$ by the same Gram estimate. The deterministic sum is $(T-x_{0})(m-T)+O_{P}(R)$ by its first-order expansion, forcing $0\le T-m=O_{P}(R)$. Each individual stochastic correction is $O_{P}(\varepsilon)=o_{P}(\sqrt{R})$. The two deterministic linear costs
+\[
+\pm(F(T)\delta+(T-x_{0})q)/2
+\]
+must consequently be $o_{P}(\sqrt{R})$ by the individual upper bounds. Hence $q=h\delta+o_{P}(\sqrt{R})$. The deterministic signed sum is at least $K\delta^{2}+o_{P}(R)$. Since odd size requires $\lvert \delta\rvert\ge1/(2k)$, adding back the common random lower bound and clipping proves the claim.
+\end{proof}
+
+\noindent\textbf{An estimate without (Q).} For even $k=o(L)$ in the log-error regime of Theorem~\ref{result:5}, set $e_{k}=\mathbb{E}G_{k}/k$. For bounded $\lambda_{k}$,
+\[
+\frac{D_{2}}{T\sqrt{L/k}}=[\sqrt{k}(\lambda_{k}-e_{k}/\sqrt{2})]_{+}+O_{P}(1).
+\]
+Gaussian concentration gives $G_{k}/k=e_{k}+O_{P}(1/\sqrt{k})$. A single uniform maximizing sign has $O_{P}(\sqrt{k})$ imbalance, repairable at $O_{P}(1/\sqrt{k})$ energy cost by Section~\ref{sec:16}. Compress and independently complete as there. The one cross term is $O_{P}(1/\sqrt{k})$. Apply Sections~\ref{sec:17}--\ref{sec:18} with these bounds. This locates a tight window around a finite-size center. It does not identify its distribution. The conclusions in Sections~\ref{sec:19}--\ref{sec:21} also avoid (Q).
+
+\section{Scope and verification}\label{sec:24}
+
+\noindent\textbf{What the two analyses share.} Splitting can relieve a geometric obstruction. The Gaussian oracle exploits freedom to group the target tokens after seeing them. The learned predictor only has access to a few features of the prefix. A positive eigenvalue at a prefix assumes that its direction is known. None of the Gaussian results implies that a transformer can predict such a direction. Conversely the finite-table test makes no assumption of independence, Gaussianity or a sparse target.
+
+\noindent\textbf{Attribution and limits.} The novelty claims are limited to the stated combinations and refinements. The quadratic logistic bound, mixture score criterion, adaptive temperature scaling, SK estimates and Gaussian interpolation tools are prior work. The two-sided single and normalized pooled tests, the additive reductions, suppression of the cross term by simultaneous balance under (Q), the marked parity formula and the joint-budget lattice correction are the mathematical claims of this companion. The small empirical study is a comparison of mechanisms. No claim of first use of history scores, calibration for speculative decoding or mixtures of output probabilities is intended.
+
+The even fine law assumes the quantitative input. The marked formula uses only the existence of the SK limit and elementary Gaussian comparisons. We have no universal constant for the original loss at $k$ comparable to or greater than $L$, no complete odd-size fine law under separate caps between the intermediate and dense regimes, and no analogous fine normal law for general $r$. The joint correction assumes a fixed cap strictly below turnover. The arguments do not transfer to a support selected for extreme table scores.
+
+\noindent\textbf{Verification.} The accompanying \texttt{Fork.lean} proves the moment equivalences directly for finite forward KL, including the necessary comparison at every amplitude. It also proves branch identities and finite inequalities used in the critical analysis. The probabilistic and asymptotic arguments, including the external SK estimates, rely on the mathematical proofs and sources cited in the text. Numerical experiments do not substitute for these proofs. The code provides pinned input digests, split definitions, file-level results, failure cases, a check against a reference decoder and finite tests of the random energy formulas. See \texttt{REPRODUCE.md} and \texttt{FORMAL.md}.
+
+\noindent\textbf{Research disclosure.} OpenAI Codex assisted with formulating the arguments, finding sources, implementing the experiments, formalizing proofs and drafting the text. The checks were conducted within this research process. They do not constitute external peer review. No model weights or source corpora are included.
+
+\renewcommand{\refname}{Selected References}
+\begin{thebibliography}{9}
+\bibitem[Basri and Jacobs(2026)]{basri}
+R. Basri and D. W. Jacobs.
+\href{https://proceedings.iclr.cc/paper_files/paper/2026/file/d9b42c5f263a3f7486e50b84d6bbc0d3-Paper-Conference.pdf}{The softmax bottleneck does not limit the probabilities of the most likely tokens}.
+\emph{ICLR}, 2026.
+
+\bibitem[Yang et~al.(2018)]{yang}
+Z. Yang, Z. Dai, R. Salakhutdinov, and W.~W. Cohen.
+\href{https://arxiv.org/abs/1711.03953}{Breaking the softmax bottleneck: A high-rank RNN language model}.
+\emph{ICLR}, 2018.
+\end{thebibliography}
+\end{document}

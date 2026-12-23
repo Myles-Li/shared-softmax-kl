@@ -63,17 +63,13 @@ lake env lean -j2 Shared.lean
 
 Compare all 36 lines with [axioms.txt](axioms.txt) and read [formal scope](FORMAL.md). The recorded run used an existing Mathlib build and fresh source, without any compiled project artifacts.
 
-Use the included SVG, or regenerate it with `python -B plot.py > uniform.svg` in a disposable copy. Install the Python typst package 0.15.2 (its compiler reports 0.15.1). This command sets a fixed PDF timestamp for repeatability.
-
-```sh
-python -B -c "import typst; typst.compile('paper.typ',output='../rerun/paper.pdf',timestamp=0)"
-```
+Rebuild the current LaTeX preprint and its vector figure using [BUILD.md](BUILD.md). The earlier [Typst manuscript](paper.typ) corresponds to the root PDF at [v1.2](https://github.com/Myles-Li/shared-softmax-kl/tree/v1.2).
 
 ## Inputs and terms
 
 The scripts fetch [Pythia-14m](https://huggingface.co/EleutherAI/pythia-14m/tree/cf967c0a9a04383db6f7b1108d86b2962634b4ac) and [Pythia-70m](https://huggingface.co/EleutherAI/pythia-70m/tree/a39f36b100fe8a5377810d56c3f4789b9c53ac42) from EleutherAI. Both model cards list [Apache 2.0](https://www.apache.org/licenses/LICENSE-2.0). Inputs from [CPython v3.11.9](https://github.com/python/cpython/tree/v3.11.9) retain the [upstream terms](https://docs.python.org/3.11/license.html). This version predates many modern evaluations. Nothing here guarantees the models had never seen related material. The package includes neither weights nor token sequences. The data tables contain derived measurements only.
 
-Dependency and font rights are separate. See [Mathlib](https://github.com/leanprover-community/mathlib4), [Libertinus](https://github.com/alerque/libertinus), [New Computer Modern](https://ctan.org/pkg/newcomputermodern) and [DejaVu](https://dejavu-fonts.github.io/License.html). The included PDF uses embedded font subsets. The article, figures and software have the distinct scopes described in [README](README.md).
+Dependency and font rights are separate. See [Mathlib](https://github.com/leanprover-community/mathlib4), [Libertinus](https://github.com/alerque/libertinus), [New Computer Modern](https://ctan.org/pkg/newcomputermodern) and [DejaVu](https://dejavu-fonts.github.io/License.html). The preceding font links cover the historical document and SVG. The current PDF uses embedded TeX font subsets. See [the build instructions](BUILD.md). The article, figures and software have the distinct scopes described in [README](README.md).
 
 
 ## Timing sensitivity

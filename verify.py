@@ -29,6 +29,8 @@ out=subprocess.check_output([sys.executable,'-B',str(root/'summary.py')],text=Tr
 assert out.splitlines()==read('results/summary.txt')
 chart=subprocess.check_output([sys.executable,'-B',str(root/'plot.py')],text=True)
 assert chart.splitlines()==read('uniform.svg')
+picture=subprocess.check_output([sys.executable,'-B',str(root/'figure.py')],text=True)
+assert picture.splitlines()==read('uniform.tex')
 for batch,n,m in [('pilot',22,2),('extended',28,3)]:
     with (root/'results'/(batch+'.csv')).open() as f:rows=list(csv.DictReader(f))
     assert len(rows)==n*7+(n-1)*(m-1)
@@ -39,4 +41,3 @@ for batch,n,m in [('pilot',22,2),('extended',28,3)]:
         for col in ('KL','NLL','acc','four'):
             assert abs(sum(float(x[col]) for x in samples)/6-float(a[col]))<2e-6
 print(len(entries),'file hashes, 36 Lean receipt lines, links, chart, held-out splits and summaries verified')
-

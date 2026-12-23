@@ -12,13 +12,7 @@ python -B verify.py
 
 The verifier checks the file manifest and local links. It recomputes summary tables, the two rational counterexamples, the finite random grid and the high-precision rounding check in a temporary directory. It checks saved numerical margins and the Lean receipt. It cannot verify random limits or authenticate a third-party copy. To exercise the unpadded streaming adapter with PyTorch, run `python -B stream.py` on CPU.
 
-See [FORMAL.md](FORMAL.md) for Lean. To rebuild the English PDF using the Python binding typst 0.15.2, with its bundled fonts, use
-
-```sh
-python -B -c "import typst; typst.compile('paper.typ', output='../rebuilt.pdf', timestamp=0)"
-```
-
-The PDF reports compiler version 0.15.1. Rendering can depend on fonts. There is no author field. The source links to the specific earlier paper and mathematical inputs.
+See [FORMAL.md](FORMAL.md) for Lean. See [BUILD.md](BUILD.md) to rebuild the LaTeX preprint. The source links to the specific earlier paper and mathematical inputs.
 
 ## Large experiment
 

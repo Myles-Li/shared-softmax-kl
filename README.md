@@ -2,7 +2,11 @@
 
 A language model has to spread probability over many possible next words. Should it store a wider table of word vectors, or use the same table twice and mix the two predictions?
 
-**New in v1.2 · [When does splitting a softmax help?](companion/paper.pdf)**
+[Main paper](paper.pdf) · [LaTeX](paper.tex) · [Rebuild](BUILD.md) · [Companion paper](companion/paper.pdf) · [LaTeX](companion/paper.tex) · [Rebuild](companion/BUILD.md)
+
+**Version 1.3** gives both papers a consistent JMLR preprint layout and searchable LaTeX sources. The statements, proofs, result numbers, data and Lean coverage are unchanged. The [previous edition](https://github.com/Myles-Li/shared-softmax-kl/tree/v1.2) retains both earlier PDFs.
+
+**Companion study · [When does splitting a softmax help?](companion/paper.pdf)**
 
 At a fixed midpoint, a proposed split can improve forward KL exactly when its squared scores average higher under the target than under the current model. We prove the criterion for arbitrary finite tables and a normalized version for multiple contexts. We also refine the random-table transition, including separate rounding scales for per-branch and shared budgets. The fine normal law uses the quantitative spin-glass input stated in Section 14 of the companion.
 
@@ -14,7 +18,7 @@ Can a model predict the useful split on its own? Across five SmolLM2 and Qwen2.5
 
 Even in a simple random model, changing **only how the probability is divided among the same words** can change the answer. Near a critical width, choosing the groups after seeing the word vectors can even make the shared head's prediction error vanish while the wide head's error grows.
 
-[Paper, 22 pages](paper.pdf) · [Typst source](paper.typ) · [Lean proof scope](FORMAL.md) · [Replication](REPRODUCE.md) · [Experimental results](results/summary.txt)
+[Paper, 21 pages](paper.pdf) · [LaTeX source](paper.tex) · [Lean proof scope](FORMAL.md) · [Replication](REPRODUCE.md) · [Experimental results](results/summary.txt)
 
 We study the smallest forward Kullback–Leibler divergence (KL) from the target distribution to a prediction. Smaller is better. [Yang et al.](https://arxiv.org/abs/1711.03953) introduced Mixture of Softmaxes. [Basri and Jacobs](https://proceedings.iclr.cc/paper_files/paper/2026/file/d9b42c5f263a3f7486e50b84d6bbc0d3-Paper-Conference.pdf) study relative probabilities and outside mass. Classical Gaussian geometry already explains much of the unbounded threshold. Our question is how small the loss can be under **finite query norms**, even with unrestricted adaptive choices of queries and mixture weights.
 
@@ -27,7 +31,7 @@ The vocabulary table has independent standard Gaussian entries. The target uses 
 * **Corollaries 6–7.** Under a common squared-norm budget either sharing or widening can win. With a separate radius per branch, sharing matches widening to first order for a uniform target. The [allocation solver](spectrum.py) enumerates splits within equal-weight levels with a real-arithmetic grid error bound.
 * **Sections 17–22.** A sharper approximation needs only the inner products among target rows. At the next scale the optimal shift is governed by a known balanced Potts spin glass constant. Theorem 10 connects that constant to optimized KL. Proposition 11 and Corollary 12 show how an odd word left over can change the answer. [Two-branch code](window.py) gives a polynomial-time sufficient construction, checks finite identities and retains unfavorable cases.
 
-The critical example on page 17 uses **separate** caps. The advantage is not asserted under the same total budget there. The integer and learning studies below use different, explicit comparisons.
+The critical example in Section 17 uses **separate** caps. The advantage is not asserted under the same total budget there. The integer and learning studies below use different, explicit comparisons.
 
 ## Do the gains survive on a real model?
 
@@ -37,7 +41,7 @@ When the student must produce its own queries, the [short adaptation trials](tra
 
 ## Quick checks
 
-For the new companion run `python -B companion/verify.py` with NumPy. The streaming adapter test `python -B companion/stream.py` requires PyTorch. The companion has its own manifest and pinned [Lean entry point](companion/Fork.lean).
+For the companion run `python -B companion/verify.py` with NumPy. The streaming adapter test `python -B companion/stream.py` requires PyTorch. The companion has its own manifest and pinned [Lean entry point](companion/Fork.lean).
 
 ### Original study
 
@@ -56,8 +60,8 @@ The paper contains the probabilistic proofs. [Lean](Shared.lean) checks 36 finit
 
 ## Reuse and attribution
 
-The repository is at v1.2. The original paper and results at the root remain at v1.1. See the [companion terms](companion/RIGHTS.md) for the new material. Suggested credit for the original paper is *Sharing or widening a softmax? Forward KL under Gaussian output budgets*, Shared Softmax contributors, version 1.1, [original repository](https://github.com/Myles-Li/shared-softmax-kl). Identify modifications and preserve existing notices.
+Version 1.3 typesets the original v1.1 study and the v1.2 companion. The two paper.typ files are archival sources for the earlier PDFs. See the [companion terms](companion/RIGHTS.md) for the new material. Suggested credit for the original paper is *Sharing or widening a softmax? Forward KL under Gaussian output budgets*, Shared Softmax contributors, version 1.3 (original results v1.1), [original repository](https://github.com/Myles-Li/shared-softmax-kl). Identify modifications and preserve existing notices.
 
-* Original Python and Lean sources, configuration and command examples are under the [MIT license](LICENSE). Preserve the notice and permission text.
-* The original article and figures, Typst manuscript, SVG graphic, Markdown prose and original presentation of results are under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).
-* Raw numerical facts, hashes, diagnostics and external identifiers are records. No exclusive rights are asserted in them. External works and their metadata, model and tokenizer files, upstream code, data, dependencies and fonts retain their own terms. No third-party model, source document, training corpus or dependency is bundled. Font subsets embedded by Typst remain subject to their font licenses. See [input provenance](REPRODUCE.md#inputs-and-terms).
+* Original Python and Lean sources, configuration and command examples are under the [MIT license](LICENSE). Preserve the notice and permission text. The PDF build and check helpers and the underlying blank skeleton carry their [own MIT notice](STYLE-LICENSE). The [pinned official style](BUILD.md) is obtained separately under its upstream terms.
+* The original article and figures, LaTeX and historical Typst manuscripts, SVG and LaTeX graphics, Markdown prose and original presentation of results are under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).
+* Raw numerical facts, hashes, diagnostics and external identifiers are records. No exclusive rights are asserted in them. External works and their metadata, model and tokenizer files, upstream code, data, dependencies and fonts retain their own terms. No third-party model, source document, training corpus or dependency is bundled. Embedded font subsets remain subject to their font licenses. See [input provenance](REPRODUCE.md#inputs-and-terms).

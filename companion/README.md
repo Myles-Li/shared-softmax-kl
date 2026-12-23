@@ -2,9 +2,11 @@
 
 A language model already assigns one score to every token. Could it predict better by moving its output vector in two opposite directions and mixing the probabilities? In some contexts the answer is yes. Predicting the useful direction without seeing the answer is much harder.
 
-[English paper](paper.pdf) · [Source](paper.typ) · [Lean proofs](Fork.lean) · [Verification scope](FORMAL.md) · [Reproduction](REPRODUCE.md) · [Results](results/summary.txt)
+[English paper, 20 pages](paper.pdf) · [LaTeX](paper.tex) · [Rebuild](BUILD.md) · [Lean proofs](Fork.lean) · [Verification scope](FORMAL.md) · [Reproduction](REPRODUCE.md) · [Results](results/summary.txt)
 
 This is a self-contained companion to [Sharing or widening a softmax? v1.1](https://github.com/Myles-Li/shared-softmax-kl/tree/v1.1). The random-table results use explicit lemmas from that paper. [Yang et al.](https://arxiv.org/abs/1711.03953) introduced Mixture of Softmaxes and [Fukumizu et al.](https://papers.neurips.cc/paper_files/paper/2002/file/2d3acd3e240c61820625fff66a19938f-Paper.pdf) studied local component splitting. The question here is whether **any amplitude** can help at a fixed midpoint.
+
+The v1.3 preprint retains the results, numbering and verification scope of [v1.2](https://github.com/Myles-Li/shared-softmax-kl/tree/v1.2/companion). The [historical Typst source](paper.typ) corresponds to that earlier PDF.
 
 ## A test for a real vocabulary
 
